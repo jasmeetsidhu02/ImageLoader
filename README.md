@@ -156,3 +156,28 @@ images you genuinely want up front.
 npm install
 npm run dev
 ```
+
+## Deploying to Netlify
+
+One-time setup — authenticate and connect this folder to a Netlify site:
+
+```bash
+npx netlify-cli login          # opens the browser
+npx netlify-cli init           # create a new site, or `link` to an existing one
+```
+
+Then deploy:
+
+```bash
+npm run deploy:preview   # build + upload to a temporary preview URL
+npm run deploy           # build + publish to the live site
+```
+
+Both scripts run `npm run build` first and upload `dist/`.
+[netlify.toml](netlify.toml) holds the build settings, the SPA redirect, and
+the cache headers — long `immutable` caching for the fingerprinted files in
+`/assets/*`, no caching for `index.html`.
+
+Prefer not to deploy from your machine? `netlify init` can instead connect
+the repo so every push builds automatically; the same `netlify.toml` drives
+that build.

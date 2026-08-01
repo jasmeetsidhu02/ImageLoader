@@ -1,0 +1,25 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Single-page app: serve index.html for any path instead of a 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Vite fingerprints every file in dist/assets (hero-CLDdwZDr.png), so the
+# filename changes whenever the bytes change. That makes it safe to cache
+# forever — and it's what lets a repeat visit skip the download phase
+# entirely, so the loading bar jumps straight to decode.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# index.html is NOT fingerprinted — it's the file that points at the hashed
+# assets, so it must be revalidated or users keep booting an old build.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

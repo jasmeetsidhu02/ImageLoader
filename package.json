@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && npx --yes netlify-cli deploy --prod --dir=dist",
+    "deploy:preview": "npm run build && npx --yes netlify-cli deploy --dir=dist"
   },
   "dependencies": {
     "react": "^19.2.8",
