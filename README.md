@@ -73,12 +73,16 @@ Preloads **every** asset in the registry. Returns:
 | Field | Type | Description |
 |---|---|---|
 | `ready` | `boolean` | `true` once all assets have settled. |
-| `progress` | `number` | 0–100, averaged across all assets. |
+| `progress` | `number` | 0–100, as `completed / total` (3 assets → 0, 33, 66, 100). |
 
-Progress is real: the hook streams each response with `fetch()` and counts
-bytes against `Content-Length`, rather than animating a fake bar. After the
-bytes land it calls `.decode()` so the image is a finished bitmap before it
-ever hits the DOM.
+Progress counts **completed images**, not bytes. Byte-level progress would
+require downloading each file through `fetch()` purely to measure it, which
+brings in CORS restrictions and a second request per image. Counting
+completions needs neither.
+
+The bar isn't really the point though — the `.decode()` call is. It forces
+each image from compressed bytes into a finished bitmap while the loading
+screen is still up, so nothing has to decode later, mid-render.
 
 ### `<Image />`
 
@@ -123,9 +127,9 @@ export default function App() {
 
 ## How to see the difference
 
-- **Network throttling** — DevTools → Network → "Slow 3G". The progress bar
-  fills gradually and in step with the actual transfer; images appear fully
-  formed rather than painting in.
+- **Network throttling** — DevTools → Network → "Slow 3G". The bar steps
+  forward as each image finishes, and images appear fully formed rather
+  than painting in top-to-bottom.
 - **CLS** — DevTools → Lighthouse → run a report. "Avoid large layout
   shifts" should be clean, because every `<Image />` reserves its box up front.
 - **Decode jank** — DevTools → Performance → record a reload. Look for
@@ -134,13 +138,10 @@ export default function App() {
 
 ## Gotchas
 
-**CORS.** The progress bar needs `fetch()` to read the response body, and
-`fetch()` enforces CORS. Same-origin bundled assets (anything in
-`src/assets/`) are always fine. A remote host that doesn't send
-`Access-Control-Allow-Origin` — `picsum.photos`, for instance — will fail
-that fetch. It's handled, not fatal: the loader falls back to a normal image
-load, which has no CORS restriction. You just lose the smooth progress for
-that one asset.
+**CORS — not an issue.** The loader uses `<img>` rather than `fetch()`, and
+`<img>` doesn't enforce CORS. Remote URLs that `fetch()` would refuse
+(`picsum.photos`, for one) load fine here. This is a deliberate reason to
+count images instead of bytes.
 
 **`.decode()`.** Supported in all current browsers (Safari 15.4+). Where
 it's missing, or where an image is broken, the `await` is caught and the
