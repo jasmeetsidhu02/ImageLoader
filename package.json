@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "use-preload-images": "file:../use-preload-images/use-preload-images-0.1.0.tgz"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
