@@ -1,4 +1,4 @@
-import { Image, ASSET, useAssetLoader } from "./image-loader";
+import { Image, ASSET, useAssetLoader } from "./registry";
 
 function Loader({ progress }) {
   return (

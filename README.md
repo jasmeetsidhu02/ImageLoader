@@ -28,43 +28,44 @@ Which produces the three symptoms this solves:
 
 ## Structure
 
+The loading machinery now lives in
+[use-preload-images](https://www.npmjs.com/package/use-preload-images), an
+npm package extracted from this lab. This app is its reference consumer.
+
 ```
 src/
-  assets/              the actual image files
-  image-loader/
-    registry.ts        every image, registered by name
-    useAssetLoader.ts  preloads the registry, reports progress
-    Image.tsx          renders a registered image, no layout shift
-    index.ts           exports all three
+  assets/        the actual image files
+  registry.ts    registers them by name via createAssetRegistry()
+  App.jsx        loading gate + the images
 ```
 
 ## Adding an image
 
-Two lines in [src/image-loader/registry.ts](src/image-loader/registry.ts):
+Two lines in [src/registry.ts](src/registry.ts):
 
 ```ts
-import sunset from "../assets/sunset.jpg";
+import sunset from "./assets/sunset.jpg";
 
-export const assets = {
+export const { ASSET, useAssetLoader, Image } = createAssetRegistry({
   hero,
   sunset,   // <- added
-} as const;
+});
 ```
 
 It's now preloaded by `useAssetLoader` and available as
-`<Image name={ASSET.sunset} />`. Nothing else to update — `AssetName`,
-`assetNames`, and `ASSET` are all derived from this object.
+`<Image name={ASSET.sunset} />`. Nothing else to update — the names, the
+types, and `ASSET` are all derived from that object.
+
+The image `import`s stay in this app because only this app's bundler can
+resolve them; the package supplies everything around them.
 
 ## API
 
-### `assets` / `ASSET` / `AssetName`
+### `ASSET`
 
-| Export | Type | What it's for |
-|---|---|---|
-| `assets` | `{ [name]: url }` | Maps a name to its bundled URL. |
-| `ASSET` | `{ hero: "hero", ... }` | Named constants, so you write `ASSET.hero` instead of a bare `"hero"` string. |
-| `AssetName` | union of the keys | The type `Image`'s `name` prop is checked against — a typo is a compile error. |
-| `assetNames` | `AssetName[]` | Every registered name, used by the loader. |
+`{ hero: "hero", … }` — named constants, so you write `ASSET.hero` rather
+than a bare `"hero"` string. Each value carries its literal type, so
+`<Image name={ASSET.helo} />` is a compile error rather than a broken image.
 
 ### `useAssetLoader()`
 
@@ -72,8 +73,9 @@ Preloads **every** asset in the registry. Returns:
 
 | Field | Type | Description |
 |---|---|---|
-| `ready` | `boolean` | `true` once all assets have settled. |
+| `ready` | `boolean` | `true` once all assets have settled (or the 15s timeout elapsed). |
 | `progress` | `number` | 0–100, as `completed / total` (3 assets → 0, 33, 66, 100). |
+| `loaded` / `total` | `number` | Raw counts, if you'd rather show "2 of 3". |
 
 Progress counts **completed images**, not bytes. Byte-level progress would
 require downloading each file through `fetch()` purely to measure it, which
@@ -103,7 +105,7 @@ byte arrives, so the layout is final from the first paint.
 ## Usage
 
 ```jsx
-import { Image, ASSET, useAssetLoader } from "./image-loader";
+import { Image, ASSET, useAssetLoader } from "./registry";
 
 export default function App() {
   const { ready, progress } = useAssetLoader();
